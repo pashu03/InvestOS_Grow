@@ -1,0 +1,26 @@
+{
+  "name": "investos",
+  "version": "1.0.0",
+  "private": true,
+  "description": "InvestOS - AI-powered portfolio intelligence. Root convenience scripts; see backend/ and frontend/.",
+  "scripts": {
+    "dev": "concurrently -n api,web -c blue,green \"npm:dev:backend\" \"npm:dev:frontend\"",
+    "dev:backend": "node scripts/run-backend.js",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "install:all": "npm --prefix frontend install && cd backend && python -m pip install -r requirements.txt",
+    "setup:backend": "cd backend && python -m alembic upgrade head && python -m app.demo.seed --if-empty",
+    "build": "npm --prefix frontend run build",
+    "start": "concurrently -n api,web -c blue,green \"node scripts/run-backend.js --no-reload\" \"npm --prefix frontend start\"",
+    "test": "npm run test:backend && npm run test:frontend",
+    "test:backend": "cd backend && python -m pytest -q",
+    "test:frontend": "npm --prefix frontend run typecheck && npm --prefix frontend test",
+    "test:e2e": "npm --prefix frontend run test:e2e",
+    "lint": "npm --prefix frontend run lint",
+    "seed": "cd backend && python -m app.demo.seed",
+    "docker:up": "docker compose up --build -d",
+    "docker:down": "docker compose down"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  }
+}

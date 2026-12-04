@@ -1,0 +1,10 @@
+{
+  "name": "InvestOS",
+  "short_name": "InvestOS",
+  "description": "AI-powered portfolio intelligence",
+  "start_url": "/overview",
+  "display": "standalone",
+  "background_color": "#0f0f0e",
+  "theme_color": "#1c5cab",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
