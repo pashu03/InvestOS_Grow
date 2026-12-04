@@ -24,7 +24,7 @@ python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().d
 docker compose up --build
 ```
 
-Open http://localhost:3000 and sign in with the demo account:
+Open http://localhost:3000 and sign in with the demo account (Docker uses ports 3000/8000; the local `npm run dev` below uses 3008/8008 so it never clashes with other projects):
 
 ```
 demo@investos.app / Demo@12345
@@ -46,7 +46,7 @@ cp ../.env.example .env                               # or create a minimal one:
 #   CELERY_TASK_ALWAYS_EAGER=true
 alembic upgrade head
 python -m app.demo.seed
-uvicorn app.main:app --reload --port 8000
+uvicorn app.main:app --reload --port 8008
 ```
 
 Frontend (Node 20+):
@@ -54,7 +54,7 @@ Frontend (Node 20+):
 ```bash
 cd frontend
 npm install
-echo "NEXT_PUBLIC_API_URL=http://localhost:8000" > .env.local
+echo "NEXT_PUBLIC_API_URL=http://localhost:8008" > .env.local
 npm run dev
 ```
 
@@ -122,7 +122,7 @@ From the repository root (requires `npm install` once at the root, plus the back
 |---|---|
 | `npm run install:all` | install frontend packages and backend requirements |
 | `npm run setup:backend` | apply migrations and seed demo data if empty |
-| `npm run dev` | start API (reload, :8000) and web (:3000) together |
+| `npm run dev` | start API (reload, :8008) and web (:3008) together |
 | `npm run build` / `npm start` | production build and start both |
 | `npm test` | backend pytest + frontend typecheck/unit tests |
 | `npm run test:e2e` | Playwright responsive suite (both servers must be running) |

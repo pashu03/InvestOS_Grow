@@ -137,12 +137,16 @@ def _close_on(db, inst: Instrument, d: date) -> float:
     return bar.close if bar else 0.0
 
 
-def seed_demo_user(db, insts: dict[str, Instrument], start: date, end: date) -> User:
-    user = db.scalar(select(User).where(User.email == DEMO_EMAIL))
+def seed_demo_user(db, insts: dict[str, Instrument], start: date, end: date, email: str = DEMO_EMAIL, password: str | None = DEMO_PASSWORD, full_name: str = "Demo Investor") -> User:
+    """Create (or reuse) a user and give them the simulated demo portfolio."""
+    user = db.scalar(select(User).where(User.email == email.lower()))
     if user is None:
-        user = User(email=DEMO_EMAIL, hashed_password=hash_password(DEMO_PASSWORD), full_name="Demo Investor", is_verified=True, data_mode="demo", trading_mode="paper", ai_consent=False)
+        user = User(email=email.lower(), hashed_password=hash_password(password or DEMO_PASSWORD), full_name=full_name, is_verified=True, data_mode="demo", trading_mode="paper", ai_consent=False)
         db.add(user)
         db.flush()
+    elif password:
+        user.hashed_password = hash_password(password)
+        user.is_verified = True
     user.preferences = {**(user.preferences or {}), "demo_cash": 48_250.0, "paper_cash": 2_00_000.0, "target_equity_pct": 70, "currency": "INR"}
 
     # wipe prior demo data for the user
@@ -292,6 +296,18 @@ def seed_demo_user(db, insts: dict[str, Instrument], start: date, end: date) -> 
     return user
 
 
+def seed_portfolio_for_user(email: str, password: str | None = None, full_name: str = "") -> None:
+    """Give an existing or new account the demo portfolio without touching the universe or other users."""
+    end = date.today()
+    start = end - timedelta(days=365 * YEARS)
+    with session_scope() as db:
+        insts = {i.symbol: i for i in db.scalars(select(Instrument)).all()}
+        if not insts:
+            raise SystemExit("Universe not seeded yet; run `python -m app.demo.seed` first.")
+        user = seed_demo_user(db, insts, start, end, email=email, password=password, full_name=full_name or email.split("@")[0].title())
+        print(f"Demo portfolio attached to {user.email}")
+
+
 def run(if_empty: bool = False) -> None:
     Base.metadata.create_all(bind=engine)
     end = date.today()
@@ -310,6 +326,12 @@ def run(if_empty: bool = False) -> None:
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--if-empty", action="store_true")
+    ap.add_argument("--if-empty", action="store_true", help="skip when instruments already exist")
+    ap.add_argument("--user", help="attach the demo portfolio to this email instead of reseeding everything")
+    ap.add_argument("--password", help="set/reset the password for --user")
+    ap.add_argument("--name", default="", help="full name for --user")
     args = ap.parse_args()
-    run(if_empty=args.if_empty)
+    if args.user:
+        seed_portfolio_for_user(args.user, args.password, args.name)
+    else:
+        run(if_empty=args.if_empty)

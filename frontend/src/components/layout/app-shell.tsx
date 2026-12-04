@@ -1,27 +1,48 @@
 "use client";
 
 import { useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { ServerOff } from "lucide-react";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Header } from "@/components/layout/header";
 import { BottomNav } from "@/components/layout/bottom-nav";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/stores/auth";
 import { useUI } from "@/stores/ui";
+import { API_URL } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { Skeleton } from "@/components/ui/skeleton";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { status, bootstrap } = useAuth();
+  const { status, error, bootstrap } = useAuth();
   const { sidebarCollapsed } = useUI();
-  const router = useRouter();
 
   useEffect(() => {
     if (status === "idle") void bootstrap();
   }, [status, bootstrap]);
 
   useEffect(() => {
-    if (status === "anonymous") router.replace("/login");
-  }, [status, router]);
+    // Full navigation (not router.replace) so stale cookies cleared by bootstrap are not re-read from cache.
+    if (status === "anonymous") window.location.replace(`/login?next=${encodeURIComponent(window.location.pathname)}`);
+  }, [status]);
+
+  if (status === "error") {
+    return (
+      <div className="flex min-h-dvh items-center justify-center p-6">
+        <div className="w-full max-w-md rounded-xl border border-destructive/30 bg-card p-6 text-center">
+          <ServerOff className="mx-auto mb-3 h-8 w-8 text-destructive" />
+          <p className="font-semibold">Cannot reach the InvestOS API</p>
+          <p className="mt-2 text-sm text-muted-foreground">{error}</p>
+          <p className="mt-3 rounded-md bg-muted px-3 py-2 text-left font-mono text-xs break-all">API URL: {API_URL}</p>
+          <ul className="mt-3 space-y-1 text-left text-xs text-muted-foreground">
+            <li>• Start the backend: <span className="font-mono">npm run dev</span> from the repository root.</li>
+            <li>• Make sure nothing else is using that port.</li>
+            <li>• The URL comes from <span className="font-mono">NEXT_PUBLIC_API_URL</span> in <span className="font-mono">frontend/.env.local</span>.</li>
+          </ul>
+          <Button className="mt-4" onClick={() => bootstrap()}>Retry</Button>
+        </div>
+      </div>
+    );
+  }
 
   if (status !== "authenticated") {
     return (
