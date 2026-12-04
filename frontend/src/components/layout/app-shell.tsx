@@ -21,8 +21,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [status, bootstrap]);
 
   useEffect(() => {
-    // Full navigation (not router.replace) so stale cookies cleared by bootstrap are not re-read from cache.
-    if (status === "anonymous") window.location.replace(`/login?next=${encodeURIComponent(window.location.pathname)}`);
+    if (status !== "anonymous") return;
+    // Drop the readable csrf cookie too, so the next load does not re-probe a dead session.
+    document.cookie = "investos_csrf=; Max-Age=0; path=/";
+    // Loop guard: if we bounced to /login less than 3 s ago, stop redirecting and let the user act.
+    const last = Number(sessionStorage.getItem("investos:lastAuthRedirect") || 0);
+    if (Date.now() - last < 3000) return;
+    sessionStorage.setItem("investos:lastAuthRedirect", String(Date.now()));
+    window.location.replace(`/login?next=${encodeURIComponent(window.location.pathname)}`);
   }, [status]);
 
   if (status === "error") {
@@ -39,6 +45,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <li>• The URL comes from <span className="font-mono">NEXT_PUBLIC_API_URL</span> in <span className="font-mono">frontend/.env.local</span>.</li>
           </ul>
           <Button className="mt-4" onClick={() => bootstrap()}>Retry</Button>
+        </div>
+      </div>
+    );
+  }
+
+  if (status === "anonymous") {
+    return (
+      <div className="flex min-h-dvh items-center justify-center p-6">
+        <div className="w-full max-w-sm rounded-xl border border-border bg-card p-6 text-center">
+          <p className="font-semibold">Your session has expired</p>
+          <p className="mt-2 text-sm text-muted-foreground">Please sign in again to continue.</p>
+          <Button className="mt-4" onClick={() => window.location.replace("/login")}>Go to sign in</Button>
         </div>
       </div>
     );

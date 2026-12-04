@@ -48,6 +48,8 @@ def update_mode(body: ModeIn, user: CurrentUser, request: Request, db: DB):
     if body.data_mode:
         if body.data_mode not in ("demo", "connected"):
             raise HTTPException(status_code=422, detail="data_mode must be demo or connected")
+        if settings.INVESTOS_MODE:
+            raise HTTPException(status_code=400, detail=f"Data mode is fixed to '{settings.master_mode}' by INVESTOS_MODE in the server environment.")
         if body.data_mode == "connected" and settings.APP_MODE != "connected":
             raise HTTPException(status_code=400, detail="Server is running in demo mode; set APP_MODE=connected to enable real data.")
         user.data_mode = body.data_mode

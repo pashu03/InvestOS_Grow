@@ -70,7 +70,7 @@ SQLite is supported for local runs and tests; PostgreSQL is the production targe
 
 **Broker layer** (`backend/app/services/brokers`): adapter interface + registry. Groww is implemented against the official SDK (TOTP or API-key+secret auth, holdings, positions, orders, trades, margins, quotes, LTP, historical candles, order placement). Zerodha/Upstox/Angel One register as placeholders so the UI lists their capability matrix. Mutual funds come from CAS PDF / CSV / Excel imports because the Groww Trade API does not expose MF holdings.
 
-**Operating modes** (server-enforced): `APP_MODE=demo|connected` for data; `read_only | paper | live` per user, capped by `ALLOW_PAPER_TRADING` / `ALLOW_LIVE_TRADING`. Demo and real data are stored with an `is_demo` flag and never mixed; every market number carries a source badge (Demo / Live / Delayed / EOD NAV).
+**Operating modes** (server-enforced): one line in `.env` switches everything, `INVESTOS_MODE=demo|connected|live` (simulated data + paper · real data + paper · real data + real orders). Users can still opt down to read-only. Leave it empty to control `APP_MODE` and `ALLOW_*_TRADING` individually. Demo and real data are stored with an `is_demo` flag and never mixed; every market number carries a source badge (Demo / Live / Delayed / EOD NAV).
 
 **AI assistant**: receives a structured JSON context produced by the analytics engine (never raw prices to compute), labels each statement as fact / estimate / interpretation, cites sources, and cannot reach the order code path. External providers are used only after the user grants consent in Settings; otherwise a deterministic rule engine answers locally.
 

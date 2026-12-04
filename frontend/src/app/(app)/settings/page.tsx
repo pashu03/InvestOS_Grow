@@ -94,13 +94,19 @@ function ModesTab() {
     setUser(await api<User>("/users/me", { method: "PATCH", body: { preferences: { target_equity_pct: Number(target) } } }));
     toast.success("Target saved");
   };
+  const locked = !!config?.mode_locked_by_env;
   return (
     <div className="grid gap-4 lg:grid-cols-2">
+      {locked && (
+        <div className="lg:col-span-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs">
+          <strong>Server master switch:</strong> <code className="font-mono">INVESTOS_MODE={config?.investos_mode}</code> in <code className="font-mono">backend/.env</code> controls data and trading for everyone. Change that one line (demo / connected / live) and restart to switch. You can still choose read-only below to opt out of trading.
+        </div>
+      )}
       <Card>
         <CardHeader><CardTitle>Data mode</CardTitle><CardDescription>Demo data is never mixed with real data; every number carries its source.</CardDescription></CardHeader>
         <CardContent className="divide-y divide-border">
-          <Row title="Demo mode" desc="Simulated portfolio, deterministic prices"><Switch checked={user?.data_mode === "demo"} onCheckedChange={(v) => setMode({ data_mode: v ? "demo" : "connected" })} disabled={config?.app_mode !== "connected"} /></Row>
-          {config?.app_mode !== "connected" && <p className="pt-3 text-xs text-muted-foreground">The server runs with <code className="font-mono">APP_MODE=demo</code>; set it to <code className="font-mono">connected</code> to enable real synchronisation.</p>}
+          <Row title="Demo mode" desc="Simulated portfolio, deterministic prices"><Switch checked={user?.data_mode === "demo"} onCheckedChange={(v) => setMode({ data_mode: v ? "demo" : "connected" })} disabled={locked || config?.app_mode !== "connected"} /></Row>
+          {!locked && config?.app_mode !== "connected" && <p className="pt-3 text-xs text-muted-foreground">The server runs with <code className="font-mono">APP_MODE=demo</code>; set <code className="font-mono">INVESTOS_MODE=connected</code> to enable real synchronisation.</p>}
         </CardContent>
       </Card>
       <Card>
@@ -108,7 +114,7 @@ function ModesTab() {
         <CardContent>
           <div className="grid gap-2">
             {([["read_only", "Read-only", "Monitoring and analysis only. No orders."], ["paper", "Paper trading", "Simulated fills against live/demo prices. No real money."], ["live", "Live trading", "Real orders via your broker. Requires server authorisation and per-order confirmation."]] as const).map(([k, label, desc]) => (
-              <button key={k} type="button" onClick={() => setMode({ trading_mode: k })} disabled={k === "live" && !config?.live_trading_enabled} className={cn("rounded-lg border p-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50", user?.trading_mode === k ? "border-primary bg-accent/50" : "border-border hover:bg-muted/40")}>
+              <button key={k} type="button" onClick={() => setMode({ trading_mode: k })} disabled={(k === "live" && !config?.live_trading_enabled) || (locked && k === "paper" && config?.investos_mode === "live")} className={cn("rounded-lg border p-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50", user?.trading_mode === k ? "border-primary bg-accent/50" : "border-border hover:bg-muted/40")}>
                 <p className="flex items-center gap-2 text-sm font-medium">{label}{k === "live" && <AlertTriangle className="h-3.5 w-3.5 text-loss" />}{user?.effective_trading_mode === k && <Badge variant="info">Active</Badge>}</p>
                 <p className="text-xs text-muted-foreground">{desc}</p>
               </button>

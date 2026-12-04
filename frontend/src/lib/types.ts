@@ -19,6 +19,8 @@ export interface PublicConfig {
   app_name: string;
   app_env: string;
   app_mode: "demo" | "connected";
+  investos_mode: "demo" | "connected" | "live";
+  mode_locked_by_env: boolean;
   paper_trading_enabled: boolean;
   live_trading_enabled: boolean;
   google_oauth_enabled: boolean;

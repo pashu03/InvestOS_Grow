@@ -37,6 +37,9 @@ from app.services.market.service import MarketDataService, start_for_range
 
 
 def is_demo_for(user: User) -> bool:
+    """Which dataset a user sees. The INVESTOS_MODE master switch, when set, decides for everyone."""
+    if settings.INVESTOS_MODE:
+        return settings.INVESTOS_MODE == "demo"
     return settings.APP_MODE == "demo" or user.data_mode == "demo"
 
 

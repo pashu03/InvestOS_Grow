@@ -38,7 +38,16 @@ MAX_PORTFOLIO_PCT = 25.0  # single buy cannot take a position above this share
 
 
 def effective_mode(user: User) -> str:
-    """User's chosen mode capped by server permissions."""
+    """User's chosen mode capped by server permissions.
+
+    With the INVESTOS_MODE master switch set, the server preset decides: `live` makes
+    trading live for every user who has not explicitly chosen read-only; `demo` and
+    `connected` give paper trading. A user's read-only choice is always honoured.
+    """
+    if settings.INVESTOS_MODE:
+        if user.trading_mode == "read_only":
+            return "read_only"
+        return "live" if settings.INVESTOS_MODE == "live" else "paper"
     mode = user.trading_mode
     if mode == "live" and not settings.ALLOW_LIVE_TRADING:
         return "paper" if settings.ALLOW_PAPER_TRADING else "read_only"

@@ -8,12 +8,20 @@ from __future__ import annotations
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=(".env", "../.env"), env_file_encoding="utf-8", extra="ignore")
+
+    # ---- Master switch ---------------------------------------------------
+    # One variable decides what data users see and what they may trade:
+    #   demo       -> simulated portfolio, paper trading only
+    #   connected  -> real broker data, paper trading only (no real orders)
+    #   live       -> real broker data, real orders allowed (per-order confirmation still required)
+    # Leave empty to control APP_MODE / ALLOW_* individually (legacy behaviour).
+    INVESTOS_MODE: Literal["", "demo", "connected", "live"] = ""
 
     # Runtime
     APP_NAME: str = "InvestOS"
@@ -80,6 +88,26 @@ class Settings(BaseSettings):
     def _strip(cls, v: str) -> str:
         return v.strip()
 
+    @model_validator(mode="after")
+    def _apply_master_switch(self) -> "Settings":
+        """INVESTOS_MODE, when set, overrides the individual data/trading flags."""
+        if self.INVESTOS_MODE == "demo":
+            self.APP_MODE, self.ALLOW_PAPER_TRADING, self.ALLOW_LIVE_TRADING = "demo", True, False
+        elif self.INVESTOS_MODE == "connected":
+            self.APP_MODE, self.ALLOW_PAPER_TRADING, self.ALLOW_LIVE_TRADING = "connected", True, False
+        elif self.INVESTOS_MODE == "live":
+            self.APP_MODE, self.ALLOW_PAPER_TRADING, self.ALLOW_LIVE_TRADING = "connected", True, True
+        return self
+
+    @property
+    def master_mode(self) -> str:
+        """Effective preset name, derived when INVESTOS_MODE is not set explicitly."""
+        if self.INVESTOS_MODE:
+            return self.INVESTOS_MODE
+        if self.APP_MODE == "demo":
+            return "demo"
+        return "live" if self.ALLOW_LIVE_TRADING else "connected"
+
     @property
     def cors_origins(self) -> list[str]:
         return [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]
@@ -98,6 +126,8 @@ class Settings(BaseSettings):
             "app_name": self.APP_NAME,
             "app_env": self.APP_ENV,
             "app_mode": self.APP_MODE,
+            "investos_mode": self.master_mode,
+            "mode_locked_by_env": bool(self.INVESTOS_MODE),
             "paper_trading_enabled": self.ALLOW_PAPER_TRADING,
             "live_trading_enabled": self.ALLOW_LIVE_TRADING,
             "google_oauth_enabled": bool(self.GOOGLE_CLIENT_ID),

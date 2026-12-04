@@ -41,3 +41,6 @@ playwright-report/
 
 # Screenshots from e2e spot checks
 frontend/screenshots/
+*.db-shm
+*.db-wal
+*.db-journal

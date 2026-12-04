@@ -9,6 +9,7 @@ TEST_DB = BACKEND_DIR / "test_investos.db"
 
 os.environ["APP_ENV"] = "test"
 os.environ["APP_MODE"] = "demo"
+os.environ["INVESTOS_MODE"] = ""  # tests exercise the individual flags, not the master switch
 os.environ["DATABASE_URL"] = f"sqlite:///{TEST_DB.as_posix()}"
 os.environ["CELERY_TASK_ALWAYS_EAGER"] = "true"
 os.environ["SECRET_KEY"] = "test-secret-key-for-pytest-only-0123456789"

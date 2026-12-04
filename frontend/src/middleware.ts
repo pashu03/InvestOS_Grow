@@ -2,6 +2,11 @@ import { NextResponse, type NextRequest } from "next/server";
 
 const PUBLIC = ["/login", "/register", "/forgot-password", "/reset-password", "/verify-email", "/auth/google/callback"];
 
+/**
+ * Cheap edge guard: unauthenticated users (no session cookies at all) are sent to /login.
+ * It deliberately does NOT redirect /login -> /overview when cookies exist, because cookies can be
+ * stale; the login page itself checks the session with the API and forwards only if it is valid.
+ */
 export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
   const hasSession = req.cookies.has("investos_refresh") || req.cookies.has("investos_access");
@@ -14,12 +19,9 @@ export function middleware(req: NextRequest) {
     url.searchParams.set("next", pathname);
     return NextResponse.redirect(url);
   }
-  if (hasSession && (pathname === "/login" || pathname === "/register")) {
-    return NextResponse.redirect(new URL("/overview", req.url));
-  }
   return NextResponse.next();
 }
 
 export const config = {
-  matcher: ["/((?!api|_next/static|_next/image|favicon.ico|icons|manifest.webmanifest|robots.txt).*)"],
+  matcher: ["/((?!api|_next/static|_next/image|favicon.ico|icons|icon.svg|templates|manifest.webmanifest|robots.txt).*)"],
 };

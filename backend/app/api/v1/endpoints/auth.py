@@ -45,7 +45,8 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 def user_out(u: User) -> UserOut:
     return UserOut(
         id=u.id, email=u.email, full_name=u.full_name, role=u.role, is_verified=u.is_verified, totp_enabled=u.totp_enabled,
-        data_mode=u.data_mode if settings.APP_MODE == "connected" else "demo", trading_mode=u.trading_mode, effective_trading_mode=effective_mode(u),
+        data_mode=("demo" if settings.INVESTOS_MODE == "demo" else "connected") if settings.INVESTOS_MODE else (u.data_mode if settings.APP_MODE == "connected" else "demo"),
+        trading_mode=u.trading_mode, effective_trading_mode=effective_mode(u),
         ai_consent=u.ai_consent, ai_provider=u.ai_provider, preferences=u.preferences or {}, google_linked=bool(u.google_sub),
         created_at=u.created_at.isoformat() if u.created_at else None,
     )
